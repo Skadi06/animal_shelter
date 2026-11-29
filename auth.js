@@ -1,4 +1,6 @@
 //Tom Gao, Dingzhen Yu
+
+
 // Shared page state: the signed-in user, animal results, favorites, and listing page.
 const $ = (selector) => document.querySelector(selector);
 const authDialog = $("#auth-dialog");

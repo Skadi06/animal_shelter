@@ -45,7 +45,8 @@ def list_animals():
                 conditions.append(f"LOWER({key}) LIKE LOWER(?)")
                 values.append(f"%{value}%")
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
-    page_size = 12
+    # Limit each animal listing page to six results; later animals appear on subsequent pages.
+    page_size = 6
     page = max(1, request.args.get("page", 1, type=int) or 1)
     with db() as conn:
         total = conn.execute(f"SELECT COUNT(*) AS total FROM animals{where}", values).fetchone()["total"]
