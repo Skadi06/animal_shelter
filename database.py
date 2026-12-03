@@ -1,25 +1,20 @@
 #Tom Gao, Dingzhen Yu
-# PostgreSQL connection and shelter schema setup.
-#
-# This module keeps database setup separate from Flask route handlers. It requires
-# PostgreSQL through DATABASE_URL or POSTGRES_URL; SQLite is not supported.
 
+# PostgreSQL connection and shelter schema setup.
+# This module keeps database setup separate from Flask path handlers.
+# It requires PostgreSQL through POSTGRES_URL from vercel enviroment.
 import os
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 DATABASE_URL = os.environ.get("POSTGRES_URL")
 
 class Database:
     # Provide a PostgreSQL connection with dictionary-style result rows.
-    #
     # The website uses the configured PostgreSQL database.
-    #
+
     def __init__(self):
-        # Open a connection and make database rows easy to read by column name.
-        #
-        # Supabase's URL may include options for another database driver, so only
-        # options Psycopg understands are kept. ``prepare_threshold=None`` avoids
-        # prepared statements, which the Supabase transaction pooler does not use.
-        #
+    # Connect Python to the Supabase PostgreSQL database using Psycopg.
+    # Make database results easy to access using column names.
+    # Keep only connection options supported by Psycopg.
         if not DATABASE_URL:
             raise RuntimeError(
                 "PostgreSQL is required. Configure DATABASE_URL or POSTGRES_URL."
@@ -45,21 +40,15 @@ class Database:
             prepare_threshold=None,
         )
     def __enter__(self):
-        # Return this connection wrapper when Python enters a ``with db()`` block.
-        #
-        # This lets routes write ``with db() as conn`` and know the connection
-        # will be finalized when the indented block finishes.
-        #
+        # Return this connection wrapper when Python enters a "with db()"" block.
+        # This lets paths write "with db() as conn" and know the connection will be finalized when the indented block finishes.
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
         # Commit a successful block, roll back a failed one, and close the DB.
-        #
-        # Python calls this automatically after a ``with`` block. The original
-        # exception details are passed to the database driver so it can decide
-        # whether the transaction should commit or roll back. The connection is
-        # closed in ``finally`` even if finishing the transaction raises an error.
-        #
+        # Python calls this automatically after a "with" block.
+        # The original exception details are passed to the database driver so it can decide whether the transaction should commit or roll back.
+        #  The connection is closed in "finally" even if finishing the transaction raises an error.
         try:
             return self.connection.__exit__(exc_type, exc_value, traceback)
         finally:
@@ -67,11 +56,8 @@ class Database:
 
     def execute(self, sql, values=()):
         # Run one SQL command with values supplied separately from the command.
-        #
-        # Routes use ``?`` placeholders; this method changes those placeholders
-        # to Psycopg's ``%s`` format and maps favorite inserts to PostgreSQL
-        # conflict handling.
-        #
+        # use "?" as placeholders, this method changes those placeholders to Psycopg's "%s" format.
+        # "?" is used by SQLite, since it all online now, it no longer need sqlite.
         return self.connection.execute(sql.replace("?", "%s"), values)
 
 def db():
@@ -79,7 +65,7 @@ def db():
     return Database()
 
 def init_db():
-    # Create or upgrade the PostgreSQL tables the shelter website needs.
+    # Create the PostgreSQL tables the shelter website needs.
     with db() as conn:
         schema = """
         CREATE TABLE IF NOT EXISTS users (

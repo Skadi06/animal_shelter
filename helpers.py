@@ -1,6 +1,6 @@
 #Tom Gao, Dingzhen Yu
-# Shared helpers used by the shelter's API route modules.
 
+# Shared helpers used by the shelter's API paths modules.
 import json
 import mimetypes
 import os
@@ -23,12 +23,9 @@ ANIMAL_FIELDS = (
 
 def current_user():
     # Look up the account stored in this browser's Flask session.
-    #
-    # Logging in saves the user's database ID in ``session``. This function uses
-    # that ID to load the profile fields needed by the website, leaving the
-    # password out of the returned data. It returns ``None`` when no account is
-    # signed in or the saved ID no longer belongs to an account.
-    #
+    # Logging in saves the user's database ID in "session". 
+    # This function uses that ID to load the profile fields needed by the website, leaving the password out of the returned data.
+    #  It returns "None" when no account is signed in or the saved ID no longer belongs to an account.
     if hasattr(g, "current_user"):
         return g.current_user
     user_id = session.get("user_id")
@@ -41,28 +38,22 @@ def current_user():
     return g.current_user
 
 def login_required(fn):
-    # Protect a route so only a signed-in visitor can use it.
-    #
-    # This is a decorator: it wraps a route function and runs the login check
-    # first. If there is no current account, the browser gets an HTTP 401 JSON
-    # response instead of the route being run.
-    #
+    # This is a decorator: it wraps a path function and runs the login check first.
+    # If there is no current account, the browser gets an HTTP 401 JSON response instead of the route being run.
     @wraps(fn)
     def wrapped(*args, **kwargs):
-        # Check the session, then call the original route when logged in.
+        # Check the session, then call the original path when logged in.
         if not current_user():
             return jsonify(error="Please log in first."), 401
         return fn(*args, **kwargs)
     return wrapped
 
 def roles_required(*roles):
-    # Protect a route so only logged-in accounts with a listed role can use it.
-    #
-    # Example: ``@roles_required("staff", "administrator")`` means the route
-    # accepts either of those account roles. Everyone else receives HTTP 403.
-    #
+    # Protect a path so only logged-in accounts with a listed role can use it.
+    # Example: "@roles_required("staff", "administrator")"" means the function accepts either of those account roles. 
+    # Everyone else receives HTTP 403.
     def decorate(fn):
-        # Build the wrapper that will be attached to the decorated route.
+        # Build the wrapper that will be attached to the decorated function.
         @wraps(fn)
         def wrapped(*args, **kwargs):
             user = current_user()
@@ -76,40 +67,28 @@ def roles_required(*roles):
 
 def json_body():
     # Read JSON sent by the browser and always give routes a dictionary.
-    #
-    # ``silent=True`` prevents Flask from raising an error for an empty or
-    # malformed JSON body. In those cases this helper returns ``{}``, allowing
-    # the route to respond with its normal missing-field message.
-    #
+    # "silent=True" prevents Flask from raising an error for an empty JSON body.
+    # In those cases it returns "{}", allowing the function to respond with its normal missing-field message
     return request.get_json(silent=True) or {}
 
 def insert_id(conn, sql, values):
     # Insert one database row and return the ID assigned to that new row.
-    #
-    # PostgreSQL returns the new ID through ``RETURNING id``. ``conn`` is the
-    # open connection; ``sql`` is the INSERT statement; and ``values`` contains
-    # the data to insert.
-    #
+    # PostgreSQL returns the new ID through "RETURNING id". 
+    # "conn" is the open connection; "sql" is the INSERT statement; and "values" contains the data to insert.
     return conn.execute(sql + " RETURNING id", values).fetchone()["id"]
 
 def clean_animal(data):
     # Create an animal dictionary containing only fields the app supports.
-    #
-    # ``data`` may come from the admin form or a JSON request. Missing fields
-    # become empty strings, and unknown keys are ignored so they cannot become
-    # part of a generated SQL statement.
-    #
+    # "data" may come from the admin button page or a JSON request. 
+    # Missing fields become empty strings, and unknown keys are ignored so they cannot become part of a generated SQL statement.
     return {key: data.get(key, "") for key in ANIMAL_FIELDS}
 
 def storage_call(path, method="GET", body=None, content_type="application/json"):
     # Send a request to Supabase Storage to check a bucket or transfer a file.
-    #
-    # ``path`` is the part after ``/storage/v1/``; ``method`` is GET, POST, etc.;
-    # ``body`` is either a dictionary (converted to JSON) or raw file bytes; and
-    # ``content_type`` tells Supabase what kind of body is being sent. The secret
-    # service key is read on the server and never sent to browser code. Network
-    # problems are turned into readable ``ValueError`` messages for the route.
-    #
+    # "path" is the part after "/storage/v1/""; "method" is GET, POST, etc.;
+    # "body" is either a dictionary (converted to JSON) or raw file bytes; and "content_type" tells Supabase what kind of body is being sent. 
+    # The secret service key is read on the server and never sent to browser code. 
+    # Network problems are turned into readable "ValueError" messages for the function.
     project_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     storage_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_SECRET_KEY")
     if not project_url or not storage_key:
@@ -137,12 +116,10 @@ def storage_call(path, method="GET", body=None, content_type="application/json")
 
 def upload_animal_photo(photo):
     # Check an uploaded animal image, store it, and return its public URL.
-    #
-    # ``photo`` is the uploaded file from Flask's request. Only common image
-    # formats are accepted. The function makes the public storage bucket if it
-    # is missing, gives the file a unique name, uploads its bytes, and returns the
-    # URL that can be saved in the animal record and displayed on the website.
-    #
+    # "photo" is the uploaded file from Flask's request. 
+    # Only common image formats are accepted. 
+    # The function makes the public storage bucket if it is missing, gives the file a unique name, uploads its bytes, 
+    # and returns the URL that can be saved in the animal record and displayed on the website.
     allowed_types = {"image/jpeg", "image/png", "image/webp", "image/gif"}
     content_type = photo.mimetype or mimetypes.guess_type(photo.filename or "")[0]
     if content_type not in allowed_types:

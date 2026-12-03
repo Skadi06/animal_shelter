@@ -1,6 +1,6 @@
 #Tom Gao, Dingzhen Yu
-# Animal listing, filtering, detail, and favorites API routes.
 
+# Animal listing, filtering, detail, and favorites API path.
 from flask import Blueprint, jsonify, request, session
 
 from database import db
@@ -11,12 +11,9 @@ bp = Blueprint("animals", __name__)
 @bp.get("/api/animals")
 def list_animals():
     # Search the animal table and return one small page of matching results.
-    #
-    # Search, breed, and age fields can match part of the stored text. Gender is
-    # an exact match so selecting Male cannot also match Female. Text matching
-    # ignores capitalization. The response includes the current page, total
-    # pages, and total results so the browser can build the paging controls.
-    #
+    # Search, breed, and age fields can match part of the stored text. 
+    # Gender isan exact match so selecting Male cannot also match Female.
+    # Text matching ignores capitalization. The response includes the current page.
     filters = {key: request.args.get(key, "").strip() for key in ("search", "species", "breed", "age", "size", "gender", "status")}
     conditions, values = [], []
     for key, value in filters.items():
@@ -45,6 +42,7 @@ def list_animals():
                 conditions.append(f"LOWER({key}) LIKE LOWER(?)")
                 values.append(f"%{value}%")
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
+
     # Limit each animal listing page to six results; later animals appear on subsequent pages.
     page_size = 6
     page = max(1, request.args.get("page", 1, type=int) or 1)
@@ -64,10 +62,8 @@ def list_animals():
 @bp.get("/api/animals/<int:animal_id>")
 def animal_detail(animal_id):
     # Find one animal by its numeric ID and return every profile detail.
-    #
-    # The browser uses this when someone opens an animal's profile. If the ID
-    # does not exist, return HTTP 404 so the browser knows there is no profile.
-    #
+    # The browser uses this when someone opens an animal's profile. 
+    # If the ID does not exist, return HTTP 404 so the browser knows there is no profile.
     with db() as conn:
         animal = conn.execute(
             """SELECT animals.*,
@@ -83,10 +79,8 @@ def animal_detail(animal_id):
 @bp.get("/api/animals/options")
 def animal_options():
     # Return the short animal list used by the contact form dropdown.
-    #
     # The form needs only each animal's ID (to connect the message to a record)
     # and name (the text the visitor sees), so the larger profile is not loaded.
-    #
     with db() as conn:
         rows = conn.execute("SELECT id, name FROM animals ORDER BY name").fetchall()
     return jsonify(animals=[dict(row) for row in rows])
@@ -95,10 +89,8 @@ def animal_options():
 @login_required
 def favorite(animal_id):
     # Save or unsave one animal for the currently signed-in visitor.
-    #
-    # A POST request adds the relationship; a DELETE request removes it. The
-    # database key prevents saving the same animal twice for one account.
-    #
+    # A POST request adds the relationship; a DELETE request removes it.
+    # The database key prevents saving the same animal twice for one account.
     with db() as conn:
         if request.method == "POST":
             conn.execute(
@@ -113,10 +105,7 @@ def favorite(animal_id):
 @login_required
 def list_favorites():
     # Return all animal profiles the current account has saved.
-    #
-    # The SQL join connects the favorites table to animals, because favorites
-    # stores only the two IDs while the website needs names, photos, and status.
-    #
+    # The SQL join connects the favorites table to animals, because favorites stores only the two IDs while the website needs names, photos, and status.
     with db() as conn:
         rows = conn.execute("SELECT a.* FROM animals a JOIN favorites f ON a.id=f.animal_id WHERE f.user_id=?", (session["user_id"],)).fetchall()
     return jsonify(animals=[dict(row) for row in rows])
